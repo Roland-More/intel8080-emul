@@ -59,7 +59,7 @@ fn main() -> Result<(), u32> {
             spin_sleep::sleep(next_frame_time - now);
         }
         // Advance the target time strictly by one frame duration.
-        // This prevents time drift because it doesn't care how long
+        // This prevents time drift because it ignores how long
         // the sleep actually took.
         next_frame_time += FRAME_TIME;
     }
