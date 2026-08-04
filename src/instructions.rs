@@ -60,6 +60,43 @@ impl Intel8080 {
                 if reg_index == 6 { return 7 }
                 return 4
             }
+            // ANA B/C/D/E/H/L/M/A - LOGICAL AND WITH ACCUMULATOR
+            // performs a logical and on the contents of a given register
+            // (defined by the lower 3 bits) with the contents of the accumulator
+            // 1 byte
+            // 4/7 cycles (7 if reg is M)
+            // flags: S Z A P C
+            0xA0..= 0xA7 => {
+                let a_before = *self.reg(A);
+                let reg_index = (opcode & 0x07) as usize;
+                let reg = *self.reg(reg_index);
+
+                let result = a_before & reg;
+                *self.reg(A) = result;
+                // set flags
+                self.setflags_szpc(result, false);
+                self.a = (a_before & 0x0F) + (reg & 0x0F) > 0x0F;
+
+                if reg_index == 6 { return 7 }
+                return 4
+            }
+            // ADI d8 - ADD IMMEDIATE
+            // adds the contents of the second instruction byte
+            // to the contents of the accumulator (without the carry bit)
+            // 2 bytes
+            // 7 cycles
+            // flags: S Z A P C
+            0xC6 => {
+                let a_before = *self.reg(A);
+
+                let (result, carry_out) = a_before.overflowing_add(byte2);
+                *self.reg(A) = result;
+                // set flags
+                self.setflags_szpc(result, carry_out);
+                self.a = (a_before & 0x0F) + (byte2 & 0x0F) > 0x0F;
+
+                return 7
+            }
             // ACI d8 - ADD IMMEDIATE WITH CARRY
             // adds the contents of the second instruction byte
             // and the carry bit to the contents of the accumulator
@@ -89,6 +126,7 @@ impl Intel8080 {
         let mut operand = false;
         match opcode {
             0xCE => { operand = true }
+            0xC6 => { operand = true }
 
             _ => ()
         }
