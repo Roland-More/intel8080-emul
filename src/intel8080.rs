@@ -21,7 +21,6 @@ pub const L: usize = 5;
 pub const M: usize = 6;
 pub const A: usize = 7;
 
-#[expect(dead_code)]
 pub struct Intel8080 {
     registers: [u8; 8],
     // flag register
@@ -34,7 +33,7 @@ pub struct Intel8080 {
     // program counter, points to the next instruction in memory
     pub pc: u16,
 
-    pub sp: u16,
+    pub stack_ptr: u16,
 
     pub ram: [u8; 65536] // 2^16
 }
@@ -51,7 +50,7 @@ impl Intel8080 {
             p: false,
             c: false,
             pc: 0,
-            sp: 0,
+            stack_ptr: 0,
             ram: [0; 65536] // 2^16
         };
 
@@ -87,7 +86,9 @@ impl Intel8080 {
     // Flag list:
     // Sign: If the 7th bit (the highest bit of an 8-bit number) is 1.
     // Zero: If the result (not including overflow) is exactly 0.
-    // Auxiliary Carry (Half-Carry): If the lower 4 bits overflow into the upper 4 bits
+    // Auxiliary Carry (Half-Carry):
+        // Addition: If the lower 4 bits overflow into the upper 4 bits
+        // Logical AND: If the bitwise OR of bit 3 of both operands is 1
     // Parity: If the number of 1s is even.
     // Carry: If the result is larger than an 8-bit max (255), it carried over.
 

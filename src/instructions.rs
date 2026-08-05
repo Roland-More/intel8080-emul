@@ -15,7 +15,6 @@ impl Intel8080 {
         self.pc += 1;
         // decoding / checking for byte operands
         let byte2 = self.get_byte2(opcode);
-        #[expect(unused_variables)]
         let byte3 = self.get_byte3(opcode);
         // --- instruction execution ----
         match opcode {
@@ -61,7 +60,7 @@ impl Intel8080 {
                 return 4
             }
             // ANA B/C/D/E/H/L/M/A - LOGICAL AND WITH ACCUMULATOR
-            // performs a logical and on the contents of a given register
+            // performs a logical AND on the contents of a given register
             // (defined by the lower 3 bits) with the contents of the accumulator
             // 1 byte
             // 4/7 cycles (7 if reg is M)
@@ -75,7 +74,7 @@ impl Intel8080 {
                 *self.reg(A) = result;
                 // set flags
                 self.setflags_szpc(result, false);
-                self.a = (a_before & 0x0F) + (reg & 0x0F) > 0x0F;
+                self.a = ((a_before | reg) & 0x08) != 0;
 
                 if reg_index == 6 { return 7 }
                 return 4
@@ -97,6 +96,23 @@ impl Intel8080 {
 
                 return 7
             }
+            // CALL a16
+            // pushes the contents of the program counter (the address of the
+            // next sequential instruction) onto the stack and then jumps to the
+            // address specificd in the CALL instruction.
+            // 3 bytes
+            // 17 cycles
+            // flags: - - - - -
+            0xCD => {
+                self.stack_ptr -= 2;
+                // high byte at sp+1, low byte at sp
+                self.ram[(self.stack_ptr + 1) as usize] = (self.pc >> 8) as u8;
+                self.ram[self.stack_ptr as usize] = self.pc as u8;
+
+                self.pc = ((byte3 as u16) << 8) | (byte2 as u16);
+
+                return 17
+            }
             // ACI d8 - ADD IMMEDIATE WITH CARRY
             // adds the contents of the second instruction byte
             // and the carry bit to the contents of the accumulator
@@ -115,6 +131,23 @@ impl Intel8080 {
 
                 return 7
             }
+            // ANI d8 - AND IMMEDIATE WITH ACCUMULATOR
+            // performs a logical AND on the contents of the second
+            // instruction byte with the contents of the accumulator
+            // 2 bytes
+            // 7 cycles
+            // flags: S Z A P C
+            0xE6 => {
+                let a_before = *self.reg(A);
+
+                let result = a_before & byte2;
+                *self.reg(A) = result;
+                // set flags
+                self.setflags_szpc(result, false);
+                self.a = ((a_before | byte2) & 0x08) != 0;
+
+                return 7
+            }
 
             _ => -1
         }
@@ -125,8 +158,10 @@ impl Intel8080 {
     fn get_byte2(&mut self, opcode: u8) -> u8 {
         let mut operand = false;
         match opcode {
-            0xCE => { operand = true }
             0xC6 => { operand = true }
+            0xCD => { operand = true }
+            0xCE => { operand = true }
+            0xE6 => { operand = true }
 
             _ => ()
         }
@@ -142,9 +177,9 @@ impl Intel8080 {
     // if yes then it retrieves it
     // if not it returns a 0
     fn get_byte3(&mut self, opcode: u8) -> u8 {
-        #[expect(unused_mut)]
         let mut operand = false;
         match opcode {
+            0xCD => { operand = true }
 
             _ => ()
         }
