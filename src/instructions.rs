@@ -18,6 +18,16 @@ impl Intel8080 {
         let byte3 = self.get_byte3(opcode);
         // --- instruction execution ----
         match opcode {
+            // CMA - COMPLEMENT ACCUMULATOR
+            // flips every bit of the accumulator
+            // 1 byte
+            // 4 cycles
+            // flags: - - - - -
+            0x2F => {
+                *self.reg(A) = !*self.reg(A);
+
+                return 4
+            }
             // ADD B/C/D/E/H/L/M/A - ADD
             // adds the contents of a given register (defined by the lower 3 bits)
             // to the contents of the accumulator (without the carry bit)
@@ -131,6 +141,29 @@ impl Intel8080 {
 
                 return 7
             }
+            // CC a16
+            // Similiar to CALL a16
+            // if the carry flag is set (1):
+            // pushes the contents of the program counter (the address of the
+            // next sequential instruction) onto the stack and then jumps to the
+            // address specificd in the CC instruction.
+            // Otherwise, skip the instruction.
+            // 3 bytes
+            // 17/11 cycles (11 if condition doesnt pass)
+            // flags: - - - - -
+            0xDC => {
+                if self.c {
+                    self.stack_ptr -= 2;
+                    // high byte at sp+1, low byte at sp
+                    self.ram[(self.stack_ptr + 1) as usize] = (self.pc >> 8) as u8;
+                    self.ram[self.stack_ptr as usize] = self.pc as u8;
+
+                    self.pc = ((byte3 as u16) << 8) | (byte2 as u16);
+
+                    return 17
+                }
+                return 11
+            }
             // ANI d8 - AND IMMEDIATE WITH ACCUMULATOR
             // performs a logical AND on the contents of the second
             // instruction byte with the contents of the accumulator
@@ -147,6 +180,29 @@ impl Intel8080 {
                 self.a = ((a_before | byte2) & 0x08) != 0;
 
                 return 7
+            }
+            // CM a16
+            // Similiar to CALL a16
+            // if the sign flag is set (1):
+            // pushes the contents of the program counter (the address of the
+            // next sequential instruction) onto the stack and then jumps to the
+            // address specificd in the CM instruction.
+            // Otherwise, skip the instruction.
+            // 3 bytes
+            // 17/11 cycles (11 if condition doesnt pass)
+            // flags: - - - - -
+            0xFC => {
+                if self.s {
+                    self.stack_ptr -= 2;
+                    // high byte at sp+1, low byte at sp
+                    self.ram[(self.stack_ptr + 1) as usize] = (self.pc >> 8) as u8;
+                    self.ram[self.stack_ptr as usize] = self.pc as u8;
+
+                    self.pc = ((byte3 as u16) << 8) | (byte2 as u16);
+
+                    return 17
+                }
+                return 11
             }
 
             _ => -1
