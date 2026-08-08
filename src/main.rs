@@ -1,20 +1,7 @@
 mod intel8080;
 use intel8080::Intel8080;
-#[expect(unused_imports)]
-use intel8080::B;
-#[expect(unused_imports)]
-use intel8080::C;
-#[expect(unused_imports)]
-use intel8080::D;
-#[expect(unused_imports)]
-use intel8080::E;
-#[expect(unused_imports)]
-use intel8080::H;
-#[expect(unused_imports)]
-use intel8080::L;
-#[expect(unused_imports)]
-use intel8080::M;
-use intel8080::A;
+
+use intel8080::register_indices;
 
 mod instructions;
 

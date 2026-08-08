@@ -7,26 +7,29 @@ use std::io;
 // register symbolic reference <-> index
 // index 6 is used for directly accesing the memory address that
 // registers H and L point to
-#[expect(dead_code)]
-pub const B: usize = 0;
-#[expect(dead_code)]
-pub const C: usize = 1;
-#[expect(dead_code)]
-pub const D: usize = 2;
-#[expect(dead_code)]
-pub const E: usize = 3;
-pub const H: usize = 4;
-pub const L: usize = 5;
-#[expect(dead_code)]
-pub const M: usize = 6;
-pub const A: usize = 7;
+pub mod register_indices {
+    #[expect(dead_code)]
+    pub const B: usize = 0;
+    #[expect(dead_code)]
+    pub const C: usize = 1;
+    #[expect(dead_code)]
+    pub const D: usize = 2;
+    #[expect(dead_code)]
+    pub const E: usize = 3;
+    pub const H: usize = 4;
+    pub const L: usize = 5;
+    pub const M: usize = 6;
+    pub const A: usize = 7;
+}
+use register_indices::H;
+use register_indices::L;
 
 pub struct Intel8080 {
     registers: [u8; 8],
     // flag register
     pub s: bool,
     pub z: bool,
-    pub a: bool,
+    pub ac: bool,
     pub p: bool,
     pub c: bool,
 
@@ -46,7 +49,7 @@ impl Intel8080 {
             registers: [0; 8],
             s: false,
             z: false,
-            a: false,
+            ac: false,
             p: false,
             c: false,
             pc: 0,
