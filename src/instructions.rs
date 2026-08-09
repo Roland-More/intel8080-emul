@@ -131,6 +131,29 @@ impl Intel8080 {
                 if reg_index == M { return 7 }
                 return 4
             }
+            // CNZ a16 - CALL IF NOT ZERO
+            // Similiar to CALL a16
+            // if the zero flag is reset (0):
+            // pushes the contents of the program counter (the address of the
+            // next sequential instruction) onto the stack and then jumps to the
+            // address specificd in the CNZ instruction.
+            // Otherwise, skip the instruction.
+            // 3 bytes
+            // 17/11 cycles (11 if condition doesnt pass)
+            // flags: - - - - -
+            0xC4 => {
+                if !self.z {
+                    self.stack_ptr -= 2;
+                    // high byte at sp+1, low byte at sp
+                    self.ram[(self.stack_ptr + 1) as usize] = (self.pc >> 8) as u8;
+                    self.ram[self.stack_ptr as usize] = self.pc as u8;
+
+                    self.pc = ((byte3 as u16) << 8) | (byte2 as u16);
+
+                    return 17
+                }
+                return 11
+            }
             // ADI d8 - ADD IMMEDIATE
             // adds the contents of the second instruction byte
             // to the contents of the accumulator (without the carry bit)
@@ -183,7 +206,30 @@ impl Intel8080 {
 
                 return 7
             }
-            // CC a16
+            // CNC a16 - CALL IF NO CARRY
+            // Similiar to CALL a16
+            // if the carry flag is reset (0):
+            // pushes the contents of the program counter (the address of the
+            // next sequential instruction) onto the stack and then jumps to the
+            // address specificd in the CNC instruction.
+            // Otherwise, skip the instruction.
+            // 3 bytes
+            // 17/11 cycles (11 if condition doesnt pass)
+            // flags: - - - - -
+            0xD4 => {
+                if !self.c {
+                    self.stack_ptr -= 2;
+                    // high byte at sp+1, low byte at sp
+                    self.ram[(self.stack_ptr + 1) as usize] = (self.pc >> 8) as u8;
+                    self.ram[self.stack_ptr as usize] = self.pc as u8;
+
+                    self.pc = ((byte3 as u16) << 8) | (byte2 as u16);
+
+                    return 17
+                }
+                return 11
+            }
+            // CC a16 - CALL IF CARRY
             // Similiar to CALL a16
             // if the carry flag is set (1):
             // pushes the contents of the program counter (the address of the
@@ -223,7 +269,53 @@ impl Intel8080 {
 
                 return 7
             }
-            // CM a16
+            // CPE a16 - CALL IF PARITY EVEN
+            // Similiar to CALL a16
+            // if the parity flag is set (1):
+            // pushes the contents of the program counter (the address of the
+            // next sequential instruction) onto the stack and then jumps to the
+            // address specificd in the CPE instruction.
+            // Otherwise, skip the instruction.
+            // 3 bytes
+            // 17/11 cycles (11 if condition doesnt pass)
+            // flags: - - - - -
+            0xEC => {
+                if self.p {
+                    self.stack_ptr -= 2;
+                    // high byte at sp+1, low byte at sp
+                    self.ram[(self.stack_ptr + 1) as usize] = (self.pc >> 8) as u8;
+                    self.ram[self.stack_ptr as usize] = self.pc as u8;
+
+                    self.pc = ((byte3 as u16) << 8) | (byte2 as u16);
+
+                    return 17
+                }
+                return 11
+            }
+            // CP a16 - CALL IF POSITIVE
+            // Similiar to CALL a16
+            // if the sign flag is reset (0):
+            // pushes the contents of the program counter (the address of the
+            // next sequential instruction) onto the stack and then jumps to the
+            // address specificd in the CP instruction.
+            // Otherwise, skip the instruction.
+            // 3 bytes
+            // 17/11 cycles (11 if condition doesnt pass)
+            // flags: - - - - -
+            0xF4 => {
+                if !self.s {
+                    self.stack_ptr -= 2;
+                    // high byte at sp+1, low byte at sp
+                    self.ram[(self.stack_ptr + 1) as usize] = (self.pc >> 8) as u8;
+                    self.ram[self.stack_ptr as usize] = self.pc as u8;
+
+                    self.pc = ((byte3 as u16) << 8) | (byte2 as u16);
+
+                    return 17
+                }
+                return 11
+            }
+            // CM a16 - CALL IF MINUS
             // Similiar to CALL a16
             // if the sign flag is set (1):
             // pushes the contents of the program counter (the address of the
@@ -254,39 +346,49 @@ impl Intel8080 {
     // if yes then it retrieves it
     // if not it returns a 0
     fn get_byte2(&mut self, opcode: u8) -> u8 {
-        let mut operand = false;
-        match opcode {
-            0xC6 => { operand = true }
-            0xCD => { operand = true }
-            0xCE => { operand = true }
-            0xE6 => { operand = true }
+        let operand = match opcode {
+            0xC4 => true,
+            0xC6 => true,
+            0xCD => true,
+            0xCE => true,
+            0xD4 => true,
+            0xDC => true,
+            0xE6 => true,
+            0xEC => true,
+            0xF4 => true,
+            0xFC => true,
 
-            _ => ()
-        }
+            _ => false
+        };
         if operand {
             let byte = self.ram[self.pc as usize];
             self.pc += 1;
             return byte;
-        } else {
-            return 0;
         }
+
+        0
     }
     // Checks if the opcode has a second operand
     // if yes then it retrieves it
     // if not it returns a 0
     fn get_byte3(&mut self, opcode: u8) -> u8 {
-        let mut operand = false;
-        match opcode {
-            0xCD => { operand = true }
+        let operand = match opcode {
+            0xC4 => true,
+            0xCD => true,
+            0xD4 => true,
+            0xDC => true,
+            0xEC => true,
+            0xF4 => true,
+            0xFC => true,
 
-            _ => ()
-        }
+            _ => false
+        };
         if operand {
             let byte = self.ram[self.pc as usize];
             self.pc += 1;
             return byte;
-        } else {
-            return 0;
         }
+
+        0
     }
 }
