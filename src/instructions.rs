@@ -19,6 +19,52 @@ impl Intel8080 {
         let byte3 = self.get_byte3(opcode);
         // --- instruction execution ----
         match opcode {
+            // DAA - DECIMAL ADJUST ACCUMULATOR
+            // adjusts the eight-bit value in the accumulator to form two four-bit binary
+            // coded decimal digits. It is used when adding decimal numbers. It is the
+            // only instruction that uses the auxilliary carry flag. In multi-byte
+            // arithmetic operations, the DAA instruction typically is coded immediately
+            // after the arithmetic instruction so that the auxiliary carry flag is not
+            // altered unintentionally.
+            // DAA operates as follows:
+            // 1.
+            // If the least significant four bits of the accumulator have a value greater
+            // than nine, or if the auxiliary carry flag is ON, DAA adds six to the
+            // accumulator.
+            // 2.
+            // If the most significant four bits of the accumulator have a value greater
+            // than nine, or if the carry flag is ON, DAA adds six to the most significant
+            // four bits of the accumulator.
+            // The instruction can only set the carry flag to 1
+            // 1 byte
+            // 4 cycles
+            // flags: S Z A P C
+            0x27 => {
+                let mut a = *self.reg(A);
+
+                if a & 0xF > 9 || self.ac {
+                    if (a & 0xF) + 6 > 0xF {
+                        self.ac = true;
+                    } else {
+                        self.ac = false;
+                    }
+                    let carry_out;
+                    (a, carry_out) = a.overflowing_add(6);
+                    if carry_out { self.c = carry_out }
+                }
+
+                if (a >> 4) & 0xF > 9 || self.c {
+                    let carry_out;
+                    (a, carry_out) = a.overflowing_add(6 << 4);
+                    if carry_out { self.c = carry_out }
+                }
+
+                *self.reg(A) = a;
+                // set flags
+                self.setflags_szp(a);
+
+                return 4
+            }
             // CMA - COMPLEMENT ACCUMULATOR
             // flips every bit of the accumulator
             // 1 byte

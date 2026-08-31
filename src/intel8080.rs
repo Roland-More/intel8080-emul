@@ -102,4 +102,10 @@ impl Intel8080 {
         self.p = result.count_ones() % 2 == 0;
         self.c = carry_out;
     }
+    // sets the S Z P  flags
+    pub fn setflags_szp(&mut self, result: u8) {
+        self.s = (result & 0x80) != 0;
+        self.z = result == 0;
+        self.p = result.count_ones() % 2 == 0;
+    }
 }
