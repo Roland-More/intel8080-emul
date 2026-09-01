@@ -1,8 +1,14 @@
 // This module contains the logic for all the instructions of the
 // intel 8080 microprocessor, theres also helper functions for
 use crate::Intel8080;
-use crate::register_indices::A;
+use crate::register_indices::B;
+use crate::register_indices::C;
+use crate::register_indices::D;
+use crate::register_indices::E;
+use crate::register_indices::H;
+use crate::register_indices::L;
 use crate::register_indices::M;
+use crate::register_indices::A;
 
 impl Intel8080 {
     // Processes a single instruction
@@ -19,6 +25,35 @@ impl Intel8080 {
         let byte3 = self.get_byte3(opcode);
         // --- instruction execution ----
         match opcode {
+            // DAD B/D/H/SP - DOUBLE REGISTER ADD
+            // adds a given register pair to the H and L registers (performs a 16-bit
+            // addition)
+            // bits 4 and 5 determine the register pair:
+            // 0 -> BC
+            // 1 -> DE
+            // 2 -> HL
+            // 3 -> SP (stack pointer, technically not a register pair)
+            // 1 byte
+            // 10 cycles
+            // flags: - - - - C
+            _ if opcode & 0xCF == 0x09 => {
+                let mut hl_pair = ( *self.reg(H) as u16) << 8 | *self.reg(L) as u16;
+                let rp = (opcode >> 4) & 0x3;
+                let operand = match rp {
+                    0 => ( *self.reg(B) as u16) << 8 | *self.reg(C) as u16,
+                    1 => ( *self.reg(D) as u16) << 8 | *self.reg(E) as u16,
+                    2 => ( *self.reg(H) as u16) << 8 | *self.reg(L) as u16,
+                    3 => self.stack_ptr,
+                    _ => u16::MAX // not even possible to reach this
+                };
+
+                // sets the flag here
+                (hl_pair, self.c) = hl_pair.overflowing_add(operand);
+                *self.reg(H) = (hl_pair >> 8) as u8;
+                *self.reg(L) = hl_pair as u8;
+
+                return 10
+            }
             // DAA - DECIMAL ADJUST ACCUMULATOR
             // adjusts the eight-bit value in the accumulator to form two four-bit binary
             // coded decimal digits. It is used when adding decimal numbers. It is the
