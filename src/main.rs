@@ -24,7 +24,7 @@ fn main() -> Result<(), u32> {
     // Track the absolute target time for the END of the current frame
     let mut next_frame_time = Instant::now() + FRAME_TIME;
     while run {
-        // Cycles are accumulated before sleeping because
+        // Cycles are accumulated before sleeping
         // to save performance, since rendering is at 60FPS,
         // it makes no visual difference
         let mut cycles_this_frame = 0;

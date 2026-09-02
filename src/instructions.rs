@@ -25,6 +25,24 @@ impl Intel8080 {
         let byte3 = self.get_byte3(opcode);
         // --- instruction execution ----
         match opcode {
+            // DCR B/C/D/E/H/L/A - DECREMENT
+            // subtracts one from the given register, does not affect the carry flag
+            // 1 byte
+            // 5/10 cycles (10 if reg is M)
+            // flags: S Z A P -
+            _ if opcode & 0xC7 == 0x05 => {
+                let reg_index = ((opcode >> 3) & 0x7) as usize;
+                let reg = *self.reg(reg_index);
+
+                let result = reg - 1;
+
+                // set flags
+                self.setflags_szp(result);
+                self.ac = (reg & 0xF) + (!1_u8 & 0xF) + 1 > 0xF;
+
+                if reg_index == M { return 10 }
+                return 5
+            }
             // DAD B/D/H/SP - DOUBLE REGISTER ADD
             // adds a given register pair to the H and L registers (performs a 16-bit
             // addition)
@@ -99,6 +117,43 @@ impl Intel8080 {
                 self.setflags_szp(a);
 
                 return 4
+            }
+            // DCX B/D/H/SP - DECREMENT REGISTER PAIR
+            // subtracts one from a given register pair
+            // bits 4 and 5 determine the register pair:
+            // 0 -> BC
+            // 1 -> DE
+            // 2 -> HL
+            // 3 -> SP (stack pointer, technically not a register pair)
+            // 1 byte
+            // 5 cycles
+            // flags: - - - - -
+            _ if opcode & 0xCF == 0x0B => {
+                let rp = (opcode >> 4) & 0x3;
+                let mut operand = match rp {
+                    0 => ( *self.reg(B) as u16) << 8 | *self.reg(C) as u16,
+                    1 => ( *self.reg(D) as u16) << 8 | *self.reg(E) as u16,
+                    2 => ( *self.reg(H) as u16) << 8 | *self.reg(L) as u16,
+                    3 => self.stack_ptr,
+                    _ => u16::MAX // not even possible to reach this
+                };
+
+                operand = operand.wrapping_sub(1);
+                let high_byte = (operand >> 8) as u8;
+                let low_byte = operand as u8;
+
+                match rp {
+                    0 => { *self.reg(B) = high_byte;
+                           *self.reg(C) = low_byte; }
+                    1 => { *self.reg(D) = high_byte;
+                           *self.reg(E) = low_byte; }
+                    2 => { *self.reg(H) = high_byte;
+                           *self.reg(L) = low_byte; }
+                    3 => { self.stack_ptr = operand }
+                    _ => () // not even possible to reach this
+                };
+
+                return 5
             }
             // CMA - COMPLEMENT ACCUMULATOR
             // flips every bit of the accumulator

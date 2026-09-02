@@ -8,13 +8,9 @@ use std::io;
 // index 6 is used for directly accesing the memory address that
 // registers H and L point to
 pub mod register_indices {
-    #[expect(dead_code)]
     pub const B: usize = 0;
-    #[expect(dead_code)]
     pub const C: usize = 1;
-    #[expect(dead_code)]
     pub const D: usize = 2;
-    #[expect(dead_code)]
     pub const E: usize = 3;
     pub const H: usize = 4;
     pub const L: usize = 5;
